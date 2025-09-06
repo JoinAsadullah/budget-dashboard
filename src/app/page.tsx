@@ -1,103 +1,94 @@
+'use client';
+import React from "react";
 import Image from "next/image";
+import Table from "@/components/table";
+import { Chart } from "react-google-charts";
+import transactions from "@/components/transactions.js";
 
 export default function Home() {
-  return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm/6 text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-[family-name:var(--font-geist-mono)] font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [selectedMonth, setSelectedMonth] = React.useState(0);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+
+  const month = Array.from(
+    new Set(
+      transactions
+        .map((t: any) => t.date.slice(0, 7))
+    )
+  );
+  const expenses = Array.from(
+    new Set(
+      transactions.filter((data:any) =>{if(data.date.includes(month[selectedMonth])) return data;})
+        .map((t: any) => {
+          return (
+            [t.category,
+            parseInt(transactions.filter((data:any) =>{if(data.category.includes(t.category)) return data.amount;}).reduce((acc, curr) => acc + (curr.amount || 0), 0).toFixed(2) )
+            ]
+          )
+        })
+    )
+  );
+ 
+  const data = [
+    ["Task", "Expenses"],
+    ...expenses
+  ];
+
+  const handlePreviousClick = () => {
+    if (selectedMonth > 0) {
+      setSelectedMonth(selectedMonth - 1);
+    }
+  };
+  const handleNextClick = () => {
+    if (selectedMonth < month.length - 1) {
+      setSelectedMonth(selectedMonth + 1);
+    }
+  }; 
+
+
+
+  return (
+    <div className="">
+      <div className="flex justify-between items-center p-8 font-sans">
+        <div>
+          <h3 className="uppercase font-bold text-gray-500 text-sm">Budget Dashboard</h3>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
+        <div>
+          <div className="flex items-center"> 
+            <button onClick={handlePreviousClick} className="p-4 font-bold text-blue-800 text-2xl cursor-pointer">{"<<"}</button>
+            <h3 className="font-bold text-blue-800 text-2xl mx-4">{new Date(month[selectedMonth] + "-01").toLocaleString("default", { month: "long", year: "numeric" })}</h3>
+            <button onClick={handleNextClick} className="p-4 font-bold text-blue-800 text-2xl cursor-pointer">{">>"}</button>
+          </div>
+        </div>
+        <div className="w-8">
+          <h3></h3>
+        </div>
+      </div>
+      <div className="flex justify-center items-center p-4 font-sans bg-white mx-6 rounded-lg">
+        <div>
+          <h3 className="uppercase font-bold text-gray-500 text-sm mr-4 pt-2">Total Spent this month</h3>
+        </div>
+        <div>
+          <h3 className="font-semibold text-black-800 text-2xl">${transactions.filter((data:any) =>{if(data.date.includes(month[selectedMonth])) return data;}).reduce((acc, curr) => acc + (curr.amount || 0), 0).toFixed(2)}</h3>
+        </div>
+        <div className="w-8">
+          <h3></h3>
+        </div>
+      </div>
+      <div className="flex justify-center items-center p-6 font-sans rounded-lg h-[510px]">
+        <div className="w-1/2 p-2 rounded-lg bg-white h-full">
+          <h3 className="uppercase font-bold text-gray-500 text-sm mr-4 pt-2">Expenses by category</h3>
+          <Chart
+            chartType="PieChart"
+            data={data}
+            width={"100%"}
+            height={"400px"}
           />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+        </div>
+        <div className="w-1/2 p-2 rounded-lg bg-white h-full ml-4 overflow-hidden">
+          <Table month={month[selectedMonth]}/>
+        </div>
+      </div>
+      
     </div>
   );
 }
